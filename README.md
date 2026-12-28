@@ -69,7 +69,7 @@ The systemd service configuration is stored separately at:
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/Abhinav00010/local-ai-crud-api.git
 cd local-ai-crud-api
 ```
 

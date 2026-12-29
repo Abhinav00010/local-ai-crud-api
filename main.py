@@ -89,3 +89,8 @@ def ask_ai(request: AIRequest, db: Session = Depends(get_db)):
     )
 
     return history
+
+# GET AI QUESTION AND ANSWER HISTORY
+@app.get("/ai/history", response_model=list[AIResponse])
+def read_ai_history(db: Session = Depends(get_db)):
+    return crud.get_ai_history(db)

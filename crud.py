@@ -59,3 +59,7 @@ def save_ai_history(db: Session, question: str, answer: str):
     db.refresh(history)
 
     return history
+
+
+def get_ai_history(db: Session):
+    return db.query(AIHistory).order_by(AIHistory.id.desc()).all()

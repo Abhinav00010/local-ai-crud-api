@@ -1,68 +1,62 @@
 # Local AI-Powered CRUD API
 
-A locally hosted AI-powered REST API built using **Python, FastAPI, SQLite, SQLAlchemy, and Ollama**.
-
-This project provides CRUD (Create, Read, Update, Delete) operations for managing notes and integrates a locally running **Llama 3.2 (3B)** language model to answer user questions. Questions and AI-generated responses are stored in an SQLite database.
-
-The application runs as a Linux background service using **systemd**, supporting automatic restart after unexpected failures and service monitoring through `journalctl`.
+A RESTful API built using **Python, FastAPI, SQLite, and Ollama** that supports CRUD operations and local AI-powered question answering. The application stores notes and AI conversation history in a SQLite database and uses **systemd** to manage the API as a Linux service.
 
 ## Features
 
-- RESTful CRUD API for managing notes.
-- SQLite database integration using SQLAlchemy ORM.
-- Local AI integration using Ollama.
-- Llama 3.2 (3B) model for generating AI responses.
-- AI question-and-answer history stored in SQLite.
-- Interactive API documentation using FastAPI Swagger UI.
-- Linux systemd service configuration.
-- Automatic service restart after unexpected crashes.
-- Application logs and monitoring using journalctl.
+- **CRUD Operations:** Create, read, update, and delete notes.
+- **Local AI Integration:** Generate AI responses using Ollama and the Llama 3.2 model.
+- **AI History:** Automatically save user questions and AI-generated answers in SQLite.
+- **Timestamp Tracking:** Store the date and time of each AI conversation.
+- **REST API:** Build and expose endpoints using FastAPI.
+- **Automatic Service Management:** Run the API continuously using systemd.
+- **Automatic Restart:** Restart the API automatically if the process crashes.
+- **API Documentation:** Interactive API testing through Swagger UI.
 
 ## Technology Stack
 
 | Technology     | Purpose                       |
 | -------------- | ----------------------------- |
-| Python         | Backend programming language  |
-| FastAPI        | REST API framework            |
-| Uvicorn        | ASGI application server       |
+| Python         | Backend programming           |
+| FastAPI        | REST API development          |
 | SQLite         | Database                      |
 | SQLAlchemy     | Database ORM                  |
-| Pydantic       | Data validation               |
-| Ollama         | Local LLM runtime             |
-| Llama 3.2 (3B) | Local language model          |
-| Linux systemd  | Background service management |
+| Ollama         | Local AI model execution      |
+| Llama 3.2 (3B) | AI language model             |
+| Requests       | Communication with Ollama API |
+| Uvicorn        | ASGI server                   |
+| Linux systemd  | Service management            |
 
 ## Project Structure
 
 ```text
 local-ai-crud-api/
 │
-├── main.py          # FastAPI application and API routes
-├── database.py      # Database connection configuration
-├── models.py        # SQLAlchemy database models
-├── schemas.py       # Pydantic request and response schemas
-├── crud.py          # Database CRUD operations
-├── ai.py            # Ollama AI integration
-├── notes.db         # SQLite database (created at runtime)
-├── README.md        # Project documentation
-└── venv/            # Python virtual environment (not committed)
+├── .gitignore
+├── README.md
+├── requirements.txt
+├── local-ai-api.service
+│
+├── main.py
+├── ai.py
+├── crud.py
+├── database.py
+├── models.py
+├── schemas.py
+│
+├── notes.db          # Created automatically at runtime
+└── venv/             # Python virtual environment (not committed)
 ```
 
-The systemd service configuration is stored separately at:
+## Prerequisites
 
-```text
-/etc/systemd/system/local-ai-api.service
-```
+Before running the project, install:
 
-## Requirements
-
-- Ubuntu or another compatible Linux distribution
 - Python 3
-- pip and Python virtual environment support
-- FastAPI and Uvicorn
-- SQLite
+- pip
 - Ollama
-- Llama 3.2 (3B) model
+- Git
+- Linux environment (Ubuntu recommended)
 
 ## Installation and Setup
 
@@ -77,92 +71,147 @@ cd local-ai-crud-api
 
 ```bash
 python3 -m venv venv
+```
+
+Activate it:
+
+```bash
 source venv/bin/activate
 ```
 
 ### 3. Install dependencies
 
 ```bash
-pip install fastapi uvicorn sqlalchemy requests
+pip install -r requirements.txt
 ```
 
-### 4. Install Ollama
+### 4. Install and configure Ollama
 
-Install Ollama by following the official instructions:
+Install Ollama using the official installation instructions:
 
 https://ollama.com/download
 
-### 5. Download the Llama model
+Download the Llama 3.2 model:
 
 ```bash
 ollama pull llama3.2:3b
 ```
 
-Verify the installed model:
+Verify the model:
 
 ```bash
 ollama list
 ```
 
-Make sure the Ollama service is running before using the AI endpoint.
+Test the model:
+
+```bash
+ollama run llama3.2:3b
+```
+
+Ollama provides the local AI model that generates responses for the application.
 
 ## Running the Application
 
-### Development Mode
-
-Start the FastAPI development server:
+Start the FastAPI application using Uvicorn:
 
 ```bash
 uvicorn main:app --reload
 ```
 
-The application will be available at:
+The API will be available at:
 
-- API root: http://127.0.0.1:8000/
-- Swagger documentation: http://127.0.0.1:8000/docs
+```text
+http://127.0.0.1:8000
+```
 
-### Background Service Mode
+### Interactive API Documentation
 
-The application can also be managed through systemd. See the systemd configuration section below.
+Open Swagger UI in your browser:
 
-Do not run the development server and systemd service simultaneously on the same port.
+```text
+http://127.0.0.1:8000/docs
+```
+
+You can use Swagger UI to execute and test all available API endpoints.
 
 ## API Endpoints
 
-### Notes CRUD API
+### 1. Root Endpoint
 
-| HTTP Method | Endpoint           | Description             |
-| ----------- | ------------------ | ----------------------- |
-| POST        | `/notes`           | Create a new note       |
-| GET         | `/notes`           | Retrieve all notes      |
-| GET         | `/notes/{note_id}` | Retrieve a note by ID   |
-| PUT         | `/notes/{note_id}` | Update an existing note |
-| DELETE      | `/notes/{note_id}` | Delete a note           |
+| Method | Endpoint | Description                      |
+| ------ | -------- | -------------------------------- |
+| GET    | `/`      | Check whether the API is running |
 
-### Example: Create a Note
+Example response:
 
-**POST** `/notes`
+```json
+{
+  "message": "Local AI CRUD API is running!"
+}
+```
+
+### 2. Notes CRUD Operations
+
+| Method | Endpoint           | Description              |
+| ------ | ------------------ | ------------------------ |
+| POST   | `/notes`           | Create a new note        |
+| GET    | `/notes`           | Retrieve all notes       |
+| GET    | `/notes/{note_id}` | Retrieve a specific note |
+| PUT    | `/notes/{note_id}` | Update an existing note  |
+| DELETE | `/notes/{note_id}` | Delete a note            |
+
+#### Create a Note
+
+**POST `/notes`**
 
 Request body:
 
 ```json
 {
-  "title": "Learning FastAPI",
-  "content": "Building my Local AI CRUD API project."
+  "title": "Python",
+  "content": "Learning FastAPI and Python"
 }
 ```
 
-### Example: Retrieve All Notes
+#### Retrieve All Notes
 
-**GET** `/notes`
+**GET `/notes`**
 
-Returns the available notes in JSON format.
+Returns all stored notes.
 
-### Local AI Endpoint
+#### Retrieve a Specific Note
 
-**POST** `/ai/ask`
+**GET `/notes/1`**
 
-This endpoint accepts a question, sends it to the locally running Ollama model, receives the generated response, and stores both the question and answer in the SQLite database.
+Returns the note with ID 1.
+
+#### Update a Note
+
+**PUT `/notes/1`**
+
+Request body:
+
+```json
+{
+  "title": "FastAPI",
+  "content": "Learning FastAPI CRUD operations"
+}
+```
+
+#### Delete a Note
+
+**DELETE `/notes/1`**
+
+Deletes the note with ID 1.
+
+The API returns an HTTP 404 response if the requested note does not exist.
+
+### 3. Local AI Question Answering
+
+**POST `/ai/ask`**
+
+This endpoint accepts a user question, sends it to the locally running Ollama model, receives the generated answer, and stores both the question and answer in the SQLite database.
 
 Request body:
 
@@ -178,88 +227,110 @@ Example response:
 {
   "id": 1,
   "question": "Explain artificial intelligence in simple words.",
-  "answer": "Artificial intelligence enables computers to perform tasks that normally require human intelligence."
+  "answer": "Artificial intelligence is a way to make computers perform tasks that normally require human intelligence.",
+  "created_at": "2026-12-29T15:10:28"
 }
 ```
 
-The actual response is generated by the local Llama model and may vary.
+The answer shown above is illustrative; actual responses are generated by the local model.
+
+### 4. Retrieve AI Conversation History
+
+**GET `/ai/history`**
+
+Retrieves previously stored AI questions and answers, including their timestamps.
+
+Example response:
+
+```json
+[
+  {
+    "id": 2,
+    "question": "Explain how systemd works in simple words.",
+    "answer": "Systemd is a system and service manager for Linux.",
+    "created_at": "2026-12-29T15:10:28"
+  },
+  {
+    "id": 1,
+    "question": "Explain artificial intelligence in simple words.",
+    "answer": "Artificial intelligence enables computers to perform intelligent tasks.",
+    "created_at": "2026-12-29T15:10:28"
+  }
+]
+```
+
+The endpoint returns the newest records first.
 
 ## Database Design
 
-The application uses SQLite with two database tables.
+The application uses SQLite as its database and SQLAlchemy as its ORM.
 
-### 1. Notes
+The database file `notes.db` is created automatically when the application runs.
 
-Stores records managed through CRUD operations.
+### Notes Table
 
-| Column  | Description  |
-| ------- | ------------ |
-| id      | Primary key  |
-| title   | Note title   |
-| content | Note content |
+| Column  | Description                  |
+| ------- | ---------------------------- |
+| id      | Unique note ID (Primary Key) |
+| title   | Note title                   |
+| content | Note content                 |
 
-### 2. AI History
+### AI History Table
 
-Stores questions submitted to the AI endpoint and their generated answers.
+| Column     | Description                       |
+| ---------- | --------------------------------- |
+| id         | Unique history ID (Primary Key)   |
+| question   | User's question                   |
+| answer     | AI-generated response             |
+| created_at | Date and time of the conversation |
 
-| Column   | Description           |
-| -------- | --------------------- |
-| id       | Primary key           |
-| question | User's question       |
-| answer   | AI-generated response |
+## Local AI Integration Workflow
 
-## Ollama Integration
+The AI question-answering process works as follows:
 
-The project uses Ollama to execute the Llama 3.2 (3B) model locally.
+1. The user sends a question to the `/ai/ask` endpoint.
+2. FastAPI receives the request.
+3. The application sends the question to the Ollama API.
+4. Ollama processes the question using the Llama 3.2 (3B) model.
+5. The generated answer is returned to the application.
+6. The question, answer, and timestamp are saved in the SQLite database.
+7. FastAPI returns the response to the user.
 
-The AI integration is implemented in `ai.py`.
+The AI model runs locally through Ollama rather than relying on a cloud-based AI API.
 
-When a user submits a question through `/ai/ask`:
+## Linux systemd Service Configuration
 
-1. FastAPI receives and validates the question.
-2. The application sends the question to the Ollama API.
-3. The local Llama model generates a response.
-4. The generated response is returned through the API.
-5. The question and answer are saved in SQLite.
-
-AI response generation does not depend on a cloud-based AI API.
-
-## Systemd Service Configuration
-
-The application is configured to run as a Linux background service using systemd.
-
-Service file:
+The project includes a systemd service file:
 
 ```text
-/etc/systemd/system/local-ai-api.service
+local-ai-api.service
 ```
 
-Configuration:
+It allows the FastAPI application to run as a Linux background service.
 
-```ini
-[Unit]
-Description=Local AI CRUD API
-After=network.target ollama.service
-Wants=ollama.service
+### Service Installation
 
-[Service]
-User=abhinav
-WorkingDirectory=/home/abhinav/local-ai-crud-api
-ExecStart=/home/abhinav/local-ai-crud-api/venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
-Restart=always
-RestartSec=5
+Copy the service file:
 
-[Install]
-WantedBy=multi-user.target
+```bash
+sudo cp local-ai-api.service /etc/systemd/system/
 ```
 
-**Note:** Update the `User` and `WorkingDirectory` values to match the username and project location on another Linux machine.
-
-### Enable and Start the Service
+Reload systemd:
 
 ```bash
 sudo systemctl daemon-reload
+```
+
+Enable the service at startup:
+
+```bash
 sudo systemctl enable local-ai-api
+```
+
+Start the service:
+
+```bash
 sudo systemctl start local-ai-api
 ```
 
@@ -269,58 +340,83 @@ sudo systemctl start local-ai-api
 sudo systemctl status local-ai-api
 ```
 
+### Restart the Service
+
+```bash
+sudo systemctl restart local-ai-api
+```
+
+### Stop the Service
+
+```bash
+sudo systemctl stop local-ai-api
+```
+
 ### View Service Logs
+
+Display recent logs:
 
 ```bash
 sudo journalctl -u local-ai-api -n 50 --no-pager
 ```
 
-For continuous live logs:
+Follow logs continuously:
 
 ```bash
 sudo journalctl -u local-ai-api -f
 ```
 
-### Test Automatic Restart
+### Automatic Restart
 
-Simulate an unexpected application crash:
+The service configuration includes:
 
-```bash
-sudo systemctl kill -s SIGKILL local-ai-api
+```ini
+Restart=always
+RestartSec=5
 ```
 
-After a few seconds, verify the service:
+This instructs systemd to restart the application when its process exits.
 
-```bash
-sudo systemctl status local-ai-api
-```
+**Important:** The included service file uses the original development environment's absolute paths and Linux username. When installing on another machine, update `User`, `WorkingDirectory`, and `ExecStart` to match that machine's project location and virtual environment.
 
-The service should automatically restart because `Restart=always` is configured.
+## Error Handling
 
-## Testing and Verification
+The application includes basic error handling:
 
-The following functionality was implemented and tested:
+- HTTP 404 is returned when a requested note does not exist.
+- HTTP 503 is returned when the application cannot connect to Ollama.
+- FastAPI validates incoming request data using Pydantic schemas.
 
-- FastAPI application startup and API documentation.
-- Creating, retrieving, updating, and deleting notes.
-- SQLite database connectivity and persistence.
-- Local Ollama model execution.
-- AI question submission through `/ai/ask`.
+## Testing
+
+The following functionality has been implemented and tested:
+
+- FastAPI application startup.
+- Notes creation using POST.
+- Notes retrieval using GET.
+- Notes updating using PUT.
+- Notes deletion using DELETE.
+- Handling requests for nonexistent notes.
+- Local AI response generation using Ollama.
 - Saving AI questions and answers in SQLite.
-- Running FastAPI through systemd.
-- Automatic service restart after a simulated crash.
-- Application log monitoring using journalctl.
+- Retrieving AI conversation history.
+- Recording timestamps for AI history.
+- Running the API through systemd.
+- Automatic service restart after process termination.
+- Monitoring application logs using journalctl.
 
 ## Project Outcome
 
-This project demonstrates the development of a locally hosted AI-powered REST API with database-backed CRUD functionality and local language-model integration.
+This project demonstrates the development of a local AI-powered backend application using Python and FastAPI.
 
-It also demonstrates Linux system administration concepts through systemd service configuration, background application execution, automatic crash recovery, and log monitoring.
+It combines REST API development, database operations, local Large Language Model integration, and Linux service management in a single project.
 
-The application combines backend API development, database management, local AI integration, and Linux service management in one project.
+The application provides note management functionality, local AI question answering, persistent conversation history, and automatic service management.
 
 ## Author
 
 **Abhinav Vibhuthi**
 
 GitHub: https://github.com/Abhinav00010
+
+Project Repository: https://github.com/Abhinav00010/local-ai-crud-api
